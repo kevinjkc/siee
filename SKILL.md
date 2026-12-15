@@ -9,8 +9,10 @@ description: >-
 SIEE turns the skill catalog into a **capability registry** and answers one question: *given this request, which capabilities are needed and which installed component provides them best?*
 
 Engine: `scripts/siie.py` inside this skill (Python 3, stdlib only).
-State: `~/.agents/siie/` (`registry.json`, `graph.json`, `telemetry/runs.jsonl`,
-`workflows/`), override with `SIEE_HOME`. Skills are scanned from
+State: `~/.agents/siee/` on new installs (`~/.agents/siie/` when a legacy
+install is present — `siie` is the legacy install id of SIEE, kept readable),
+`registry.json`, `graph.json`, `telemetry/runs.jsonl`, `workflows/`, override
+with `SIEE_HOME`. Skills are scanned from
 `~/.agents/skills`, or the first detected agent root (Claude Code, Codex,
 Cursor, Gemini CLI, Copilot…), override with `SIEE_SKILLS_DIR`.
 
@@ -62,7 +64,7 @@ python $S reliability report                      # success/attempts/latency by 
 python $S learning propose                        # pending proposals, never auto-applied
 python $S replay <run_id>                         # dry-run plan comparison, no effects
 python $S health                                  # verify + warnings + sample sizes
-python $S selftest16                              # 1.6 tests (68)
+python $S selftest16                              # 1.6 tests (77)
 python $S build --global                         # registry over all detected agent roots (dedupe local-first)
 python $S library show|search <term>|roots        # read-only global catalog queries
 ```
@@ -91,6 +93,7 @@ Telemetry is the only source of the history score and of `report`. Without it ev
 ## Outcomes, quality and feedback (1.6)
 
 `run` records that something happened; `outcome` records what was planned, executed, delivered and judged, and keeps every revision. Planned and executed are separate facts: a skill only gets a success rate after `outcome invoke` records that it ran, and an outcome with no such event is reported as unattributed instead of being credited to the whole plan. Completion requires evidence. Quality is contextual per archetype and stays `not_evaluable` without evidence; automated scores carry a confidence, never objectivity. Human feedback is untrusted data: sanitized, preserved, and contradictory entries are flagged instead of overwritten. Nothing here changes routing automatically — `learning` only produces pending proposals with validation and rollback plans.
+`attribution:` has no subcommand of its own: `reliability report` prints it, and it counts the outcomes of the reported population with at least one `skill_invoked` — no event means unknown, never zero.
 
 ## Adding a capability
 

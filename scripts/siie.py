@@ -56,7 +56,26 @@ def detect_skills_dir(home=None):
     return default
 
 SKILLS_DIR = detect_skills_dir()
-SIEE_DIR = Path(os.environ.get("SIEE_HOME") or (HOME / ".agents" / "siie")).expanduser()
+def _default_state_dir(home=None):
+    """State dir for a fresh install: canonical `siee`, legacy `siie` if present.
+
+    The product/repo spelling is SIEE/siee; installs made under the legacy
+    `siie` spelling keep working untouched (see docs/38). A brand-new home
+    gets the canonical name; an existing legacy dir wins over the new name so
+    an upgrade never silently forks state.
+    """
+    base = Path(home) if home else HOME
+    new = base / ".agents" / "siee"
+    legacy = base / ".agents" / "siie"
+    if legacy.is_dir():
+        return legacy
+    return new
+
+def _skill_alias(skill_id):
+    """The other spelling of this engine's own skill id (siie <-> siee)."""
+    return {"siie": "siee", "siee": "siie"}.get(skill_id)
+
+SIEE_DIR = Path(os.environ.get("SIEE_HOME") or _default_state_dir()).expanduser()
 LIBRARY_DIR = SIEE_DIR / "state" / "library"
 REPO_LIBRARY = BUNDLED / "state" / "library"
 DATA_DIR = SIEE_DIR / "data"
@@ -402,8 +421,8 @@ def deps_from_body(body):
         "docker": r"\bdocker\b",
         "node": r"\bnpm\b|\bnode\b|\bnpx\b",
         "python": r"\bpython\b|\bpip\b",
-        "browser": r"playwright|browser|preview_",
-        "network": r"\bhttp|api|web_fetch|curl",
+        "browser": r"playwright|\bbrowser\b|preview_",
+        "network": r"https?://|\bapi\b|\bweb_fetch\b|\bcurl\b|\bhttp\b",
         "git": r"\bgit\b",
     }.items():
         if re.search(pat, low):
@@ -472,7 +491,7 @@ def build_registry(verbose=False, write=True, global_scan=False):
         if not desc:
             problems.append({"skill": d.name, "issue": "missing description"})
         hidden = str(fm.get("disable-model-invocation", "")).lower() == "true"
-        cur = curation.get(d.name, {})
+        cur = curation.get(d.name) or curation.get(_skill_alias(d.name) or "", {})
         caps = cur.get("capabilities")
         origin = "curated" if caps else "inferred"
         if not caps:
@@ -489,7 +508,7 @@ def build_registry(verbose=False, write=True, global_scan=False):
             "outputs": cur.get("outputs", ""),
             "dependencies": cur.get("deps") or deps_from_body(body),
             "risk": cur.get("risk", "low" if not (d / "scripts").exists() else "med"),
-            "evidence": cur.get("evidence", "documented"),
+            "evidence": cur.get("evidence") or ("inferred" if origin == "inferred" else "documented"),
             "limitations": cur.get("limitations", ""),
             "hidden": hidden,
             "path": str(f),
@@ -617,7 +636,7 @@ ROLE_HINTS = {
     "automate": [["parallel-execution-optimizer", "planning-and-task-breakdown"], ["ci-cd-and-automation", "mcp-builder"], ["verification-before-completion", "continuous-agent-loop"]],
     "media_production": [["style-sampling", "hyperframes"], ["hyperframes", "media-use"], ["hyperframes-cli", "reverse-any-video"]],
     "ARCHETYPE_SCOPE_MARKER": [],
-    "skill_evolution": [["siie", "skill-doctor"], ["find-skills", "search-first"], ["skill-doctor", "safety-guard"], ["skill-creator", "writing-skills"], ["persistent-memory", "siie"]],
+    "skill_evolution": [["siie", "siee", "skill-doctor"], ["find-skills", "search-first"], ["skill-doctor", "safety-guard"], ["skill-creator", "writing-skills"], ["persistent-memory", "siie", "siee"]],
     "memory_task": [["persistent-memory"], ["persistent-memory"]],
     "clone_product": [["replica-recon", "reverse-engineering-saas"], ["replica-architect", "supabase-postgres-best-practices"], ["replica-build", "incremental-implementation"]],
 }
@@ -1710,7 +1729,7 @@ def _row_metrics(rows):
             "brier": sum((r["conf"] - (1.0 if r["provider_hit"] else 0.0)) ** 2
                          for r in rows) / n}
 
-PLAN_SKILLS = {"autonomous-execution", "siie", "writing-plans",
+PLAN_SKILLS = {"autonomous-execution", "siie", "siee", "writing-plans",
                "planning-and-task-breakdown", "brainstorming",
                "spec-driven-development", "constraint-driven-development",
                "idea-refine", "context-engineering", "using-git-worktrees"}
@@ -2500,6 +2519,15 @@ def _out_ids():
         return []
     return sorted(p.stem for p in OUTCOMES_DIR.glob("*.json"))
 
+def _out_unreadable():
+    """Outcome files present on disk but not readable as a dict record.
+
+    _load_json swallows parse errors, so a corrupt outcome used to vanish
+    silently from every report while still counting in `outcome list`.
+    Reports now name these instead of dropping them (docs/38).
+    """
+    return [rid for rid in _out_ids() if not isinstance(_out_load(rid), dict)]
+
 def _out_update(run_id, kind, changes, note=""):
     rec = _out_load(run_id)
     if not rec:
@@ -2739,7 +2767,7 @@ def cmd_outcome(argv):
                           note=args.get("note", "population classification"))
         print(argv[1], "population:", pop, "| revision", rec["revision"])
         return 0
-    print("usage: outcome <start|finish|set|fail|show|list|classify>")
+    print("usage: outcome <start|finish|invoke|skill|set|fail|show|list|classify>")
     return 2
 
 
@@ -3054,6 +3082,9 @@ def cmd_routing(argv):
         pop, len(ids), round(fb / len(ids), 3) if ids else None,
         round(sum(conf) / len(conf), 3) if conf else "no confirmed outcomes"))
     print("  populations:", json.dumps({k: v for k, v in sorted(pops.items()) if v}))
+    unreadable = _out_unreadable()
+    if unreadable:
+        print("  WARNING: %d outcome file(s) unreadable and excluded: %s" % (len(unreadable), ",".join(unreadable)))
     inv = inventory_id()
     prev = _load_json(ROUTING_REPORT, {}) or {}
     comp = _comparability(prev, inv)
@@ -3061,6 +3092,7 @@ def cmd_routing(argv):
                        "excluded_by_population": len(all_ids) - len(ids),
                        "fallback_rate": round(fb / len(ids), 3) if ids else None,
                        "confirmed_accuracy": round(sum(conf) / len(conf), 3) if conf else None,
+                       "unreadable_outcomes": unreadable,
                        "aggregated": pop == "all"}
     out["inventory_id"] = inv
     out["comparability"] = comp
@@ -3088,6 +3120,7 @@ def _reliability(population="productive"):
     ids = all_ids if population == "all" else [
         rid for rid in all_ids if _population_of(_out_load(rid)) == population]
     attributed, unattributed = 0, 0
+    confirmed = []
     for rid in ids:
         r = _out_load(rid) or {}
         done = r.get("completion")
@@ -3115,6 +3148,8 @@ def _reliability(population="productive"):
                     st["recovered"] += 1
         # Legacy or incomplete data still counts for the archetype view, but it
         # cannot move any per-skill success rate: no event, no attribution.
+        if r.get("confirmed_archetype"):
+            confirmed.append(r["confirmed_archetype"] == r.get("predicted_archetype"))
         arch = r.get("confirmed_archetype") or r.get("predicted_archetype") or "unknown"
         a = per_arch.setdefault(arch, {"n": 0, "ok": 0})
         a["n"] += 1
@@ -3140,6 +3175,9 @@ def _reliability(population="productive"):
             "population": population, "populations": pops,
             "excluded_by_population": len(all_ids) - len(ids),
             "attribution": {"attributed": attributed, "unattributed": unattributed},
+            "confirmed_accuracy": round(sum(confirmed) / len(confirmed), 3) if confirmed else None,
+            "confirmed_n": len(confirmed),
+            "unreadable_outcomes": _out_unreadable(),
             "aggregated": population == "all", "inventory_id": inventory_id()}
 
 def cmd_reliability(argv):
@@ -3163,6 +3201,13 @@ def cmd_reliability(argv):
     att = data["attribution"]
     print("attribution: attributed=%d unattributed=%d (no execution events -> unknown, never 0)"
           % (att["attributed"], att["unattributed"]))
+    if data.get("confirmed_n"):
+        print("confirmed_accuracy=%.3f (n=%d confirmed outcomes)" % (data["confirmed_accuracy"], data["confirmed_n"]))
+    else:
+        print("confirmed_accuracy: no confirmed outcomes")
+    if data.get("unreadable_outcomes"):
+        print("WARNING: %d outcome file(s) unreadable and excluded: %s" % (
+            len(data["unreadable_outcomes"]), ",".join(data["unreadable_outcomes"])))
     if not data["skills"]:
         print("  no skill has execution evidence: per-skill rates stay unknown, not zero")
     for s in data["skills"]:
@@ -3170,7 +3215,7 @@ def cmd_reliability(argv):
             s["skill"], s["n"], s["success_rate"], s["avg_attempts"], s["fallback_used"],
             "LOW-SAMPLE" if s["low_sample"] else ""))
     for arch, st in sorted(data["archetypes"].items()):
-        print("  arch %-16s n=%-3d ok=%.3f" % (arch, st["n"], st["ok"] / st["n"]))
+        print("  archetype %-16s n=%-3d completed=%.3f" % (arch, st["n"], st["ok"] / st["n"]))
     spof = gaps.get("single_provider", [])
     print("single-provider capabilities:", len(spof), "(a provider outage removes the capability)")
     print("note: no causation claimed; small n is flagged, not smoothed")
@@ -3323,6 +3368,9 @@ def cmd_health(argv):
         warns.append("%d contradictory feedback entries need adjudication" % contra)
     if opened:
         warns.append("open breakers: " + ",".join(opened))
+    unreadable = _out_unreadable()
+    if unreadable:
+        warns.append("%d outcome file(s) unreadable and excluded: %s" % (len(unreadable), ",".join(unreadable)))
     stale = [p["id"] for p in doc["proposals"] if p["status"] == "pending"]
     if stale:
         warns.append("%d pending learning proposals" % len(stale))
@@ -3333,7 +3381,7 @@ def cmd_health(argv):
     out = {"schema": "siie.health/1", "version": VERSION, "verify_ok": v["ok"],
            "skills": len(load_registry()["skills"]), "outcomes": len(ids),
            "evaluated": evaluated, "contradictions": contra,
-           "populations": pops, "inventory_id": inv,
+           "populations": pops, "unreadable_outcomes": unreadable, "inventory_id": inv,
            "comparability": comp, "persisted": bool(write),
            "open_breakers": opened, "warnings": warns,
            "auto_update": "disabled"}
@@ -3411,7 +3459,12 @@ def selftest16(argv=None):
     try:
         # The suite must pass on a machine with zero installed skills, or none at all.
         dirs = original_skills.iterdir() if original_skills.is_dir() else []
-        if not any((p / "SKILL.md").exists() for p in dirs if p.is_dir()):
+        # Any installed skill (e.g. siie itself in the installed layout) used to
+        # suppress the fixture and leave S1 with an empty plan; the fixture is
+        # needed unless all three example skills are already present (docs/38).
+        have = {p.name for p in dirs if p.is_dir() and (p / "SKILL.md").exists()}
+        need = {"code-review", "test-driven-development", "writing-plans"}
+        if not need <= have:
             fixture = tmp / "home-skills"
             for name, desc in (
                     ("code-review", "Review a diff for security, correctness and maintainability"),
@@ -3512,6 +3565,24 @@ def selftest16(argv=None):
         three = (_out_load(rid2)["skills"] or [])[:3]
         t.check("S20a three planned skills available to attribute",
                 len(three) == 3, str(three))
+        # Two directions of the same divergence: a branch without help, and help
+        # without a branch. Each alone is blind to one of them.
+        import contextlib, io
+        _names = ("start", "finish", "invoke", "skill", "set", "fail", "show", "list", "classify")
+        _dead = []
+        for _n in _names:
+            _buf = io.StringIO()
+            with contextlib.redirect_stdout(_buf):
+                cmd_outcome([_n])
+            if _buf.getvalue().startswith("usage: outcome <"):
+                _dead.append(_n)
+        t.check("S20k every branch answers on its own", not _dead, str(_dead))
+        _buf = io.StringIO()
+        with contextlib.redirect_stdout(_buf):
+            cmd_outcome(["no_such_branch"])
+        _usage = _buf.getvalue().strip()
+        _missing = [n for n in _names if n not in _usage]
+        t.check("S20l the help line lists every branch", not _missing, _usage)
         def _invoked(run_id):
             return [e for e in _exec_events(run_id) if e["event"] == "skill_invoked"]
         t.check("S20b invoke records an event, not an inference",
@@ -3904,6 +3975,72 @@ def selftest16(argv=None):
                   and any(n in (p_p.stderr or "") for n in _names(bare))
                   and not (p_p.stdout or "").strip(),
                   ((p_p.stdout or "") + (p_p.stderr or "")).strip()[:200])
+        # --- S51: audit 2026-12-12 (docs/38) -------------------------------------
+        # Boundary-bug regression: "capital" contains "api" and must not claim
+        # a network dependency; a real URL/API mention still must.
+        t.check("S51a dependency scan does not fire inside other words",
+                deps_from_body("capital letter formatting") == []
+                and deps_from_body("happy path cleanup") == [])
+        t.check("S51b dependency scan still fires on real mentions",
+                "network" in deps_from_body("call the API at https://example.invalid")
+                and "browser" in deps_from_body("drive a browser with playwright"))
+        _h_new = tmp / "home-new"
+        (_h_new / ".agents" / "siee").mkdir(parents=True)
+        _h_leg = tmp / "home-legacy"
+        (_h_leg / ".agents" / "siie").mkdir(parents=True)
+        _h_both = tmp / "home-both"
+        (_h_both / ".agents" / "siee").mkdir(parents=True)
+        (_h_both / ".agents" / "siie").mkdir(parents=True)
+        _h_none = tmp / "home-none"
+        _h_none.mkdir(parents=True, exist_ok=True)
+        t.check("S51c state dir: canonical siee, legacy siie wins when present",
+                _default_state_dir(_h_new) == _h_new / ".agents" / "siee"
+                and _default_state_dir(_h_leg) == _h_leg / ".agents" / "siie"
+                and _default_state_dir(_h_both) == _h_both / ".agents" / "siie"
+                and _default_state_dir(_h_none) == _h_none / ".agents" / "siee"
+                and _skill_alias("siie") == "siee" and _skill_alias("siee") == "siie"
+                and _skill_alias("other") is None)
+        _fx = tmp / "audit-fixture"
+        for _sid, _nm in (("siee", "siee"), ("ghost-skill", "ghost-skill")):
+            _d = _fx / "skills" / _sid
+            _d.mkdir(parents=True, exist_ok=True)
+            (_d / "SKILL.md").write_text(
+                "---\nname: %s\ndescription: >\n  Aq skill de fixture para auditoria.\n---\ncorpo\n" % _nm,
+                encoding="utf-8")
+        _fx_cur = _fx / "curation.json"
+        _fx_cur.write_text(json.dumps({"siie": {"capabilities": ["meta"], "category": "meta"}}),
+                           encoding="utf-8")
+        _prev_skills, _prev_cur = SKILLS_DIR, CURATION
+        globals()["SKILLS_DIR"] = _fx / "skills"
+        globals()["CURATION"] = _fx_cur
+        try:
+            _by_id = {s["id"]: s for s in build_registry(write=False)["skills"]}
+        finally:
+            globals()["SKILLS_DIR"], globals()["CURATION"] = _prev_skills, _prev_cur
+        t.check("S51d curation written for siie applies to the siee spelling",
+                _by_id.get("siee", {}).get("capabilities") == ["meta"]
+                and _by_id.get("siee", {}).get("capability_origin") == "curated",
+                str(_by_id.get("siee", {}).get("capabilities")))
+        t.check("S51e inferred skills carry inferred evidence, curated documented",
+                _by_id.get("ghost-skill", {}).get("evidence") == "inferred"
+                and _by_id.get("siee", {}).get("evidence") == "documented",
+                str({k: v.get("evidence") for k, v in _by_id.items()}))
+        _rid0 = _out_ids()[0]
+        _pred = (_out_load(_rid0) or {}).get("predicted_archetype")
+        _out_update(_rid0, "correction", {"confirmed_archetype": _pred})
+        _exp = [r["confirmed_archetype"] == r.get("predicted_archetype")
+                for r in (_out_load(i) for i in _out_ids()) if r and r.get("confirmed_archetype")]
+        _rep = _reliability("all")
+        t.check("S51f reliability report carries confirmed_accuracy and its n",
+                _rep.get("confirmed_n") == len(_exp)
+                and _rep.get("confirmed_accuracy") == (round(sum(_exp) / len(_exp), 3) if _exp else None),
+                str((_rep.get("confirmed_n"), _rep.get("confirmed_accuracy"), len(_exp))))
+        _bad = OUTCOMES_DIR / "rbad51.json"
+        _bad.write_text("{not json!!", encoding="utf-8")
+        _unread = _reliability("all").get("unreadable_outcomes")
+        _bad.unlink(missing_ok=True)
+        t.check("S51g unreadable outcome files are named, not silently dropped",
+                _unread == ["rbad51"], str(_unread))
         globals()["SKILLS_DIR"] = saved_skills
         globals()["LIBRARY_DIR"], globals()["REPO_LIBRARY"] = saved_lib
     finally:

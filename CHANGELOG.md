@@ -7,6 +7,40 @@ estão no repositório privado de engenharia. Identificadores citados
 (`inv_…`, `rf…`) são dados públicos do próprio projeto: inventário provisório de
 skills e desfechos de execução. Nenhum identifica pessoa, máquina ou caminho.
 
+## 1.7.0 — 2026-12-12
+
+Publicada em 2026-12-12 a partir das correções provadas pela auditoria
+técnica da 1.6.2. O drift de catálogo local conhecido não está no pacote
+publicado e não bloqueia esta versão.
+
+### Corrigido
+- Dependências declaradas por varredura de texto agora respeitam limites de
+  palavra: "capital" não declara dependência de rede.
+- Outcomes ilegíveis são nomeados nos relatórios de confiabilidade,
+  roteamento e saúde em vez de descartados em silêncio.
+- O relatório de confiabilidade passa a publicar `confirmed_accuracy` com o
+  seu `n` de outcomes confirmados.
+- Skills de origem inferida pontuam com evidência inferida; antes, o padrão
+  as marcava como documentadas. É correção de inconsistência, não
+  recalibração de pesos.
+- Fixture do `selftest16` cria as skills de exemplo sempre que as três
+  necessárias não estão presentes (falha pré-existente no layout instalado
+  em CI; não era erro do motor).
+
+### Adicionado
+- Nome canônico **SIEE**: o repositório público foi renomeado para
+  `kevinjkc/siee` e as URLs de instalação passam a apontar para ele. O motor
+  reconhece os ids `siie`/`siee`, instala estado novo em `~/.agents/siee` e
+  honra `~/.agents/siie` quando presente. O arquivo do motor
+  (`scripts/siie.py`) e o nome declarado da skill permanecem `siie` até a
+  migração 2.0.0, sem quebra de instalações existentes.
+- `baseline/1.6.2` reconstruída da tag `v1.6.2` com hashes conferidos (no
+  repositório de engenharia).
+
+Nota de verificação: contagens medidas na árvore — `selftest` 34,
+`selftest15` 10, `selftest16` 77. A tag pública `v1.6.2` tinha 68 checks no
+`selftest16`; os 77 são da árvore que esta versão publica.
+
 ## 1.6.2 — 2026-12-08
 
 Preparada em 2026-12-07; publicada em 2026-12-08. O drift de catálogo local

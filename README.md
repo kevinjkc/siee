@@ -44,6 +44,12 @@ example `~/.agents/skills/siee` or `~/.claude/skills/siee`:
 git clone https://github.com/kevinjkc/siee.git ~/.agents/skills/siee
 ```
 
+The canonical name is **SIEE** (`siee`). Until the 2.0.0 migration the skill
+frontmatter still declares the legacy install id `siie` and the engine file
+is still `scripts/siie.py`; the engine recognizes both spellings. State goes
+to `~/.agents/siee` on new installs, and an existing `~/.agents/siie` install
+is honored unchanged when present.
+
 ## First run
 
 Run from the installed skill directory:
@@ -72,7 +78,7 @@ it was scanned on, so it is never shipped here and never shared.
 
 | variable | default | purpose |
 |---|---|---|
-| `SIEE_HOME` | `~/.agents/siie` | state root (registry, graph, telemetry, workflows) |
+| `SIEE_HOME` | `~/.agents/siee` (or legacy `~/.agents/siie` when present) | state root (registry, graph, telemetry, workflows) |
 | `SIEE_SKILLS_DIR` | `~/.agents/skills`, else the first detected agent root | skills to scan for the local registry |
 
 Without `SIEE_SKILLS_DIR`, SIEE keeps `~/.agents/skills` when it exists;
@@ -108,7 +114,9 @@ Release history and the exact behaviour of each version are in
 
 SIEE is developed with AI assistance (open-source coding AI, via DeepAI Code
 Desktop), with direction, review and testing by the author. Every release is
-reviewed and verified by hand before publishing.
+reviewed and verified by hand before publishing. Any edit to a file listed in
+`MANIFEST.json` requires regenerating the manifest in the same commit, or the
+parity check fails.
 
 ## License
 
