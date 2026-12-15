@@ -23,7 +23,9 @@ sys.path.insert(0, str(here / "scripts"))
 import siie  # noqa: E402
 
 SKILLS_DIR = Path(os.environ.get("SIEE_SKILLS_DIR") or (siie.HOME / ".agents" / "skills"))
-DATA_DIR = Path(os.environ.get("SIEE_HOME") or (siie.HOME / ".agents" / "siie")) / "data"
+# The engine resolves the state dir (canonical siee, legacy siie when present);
+# the fixture must write curation where the engine actually reads it.
+DATA_DIR = siie.DATA_DIR
 COUNT = 90
 CAPS = ("debugging", "cicd", "research", "review_code", "testing")
 PROVIDER = "fixture-diagnose-ci"
