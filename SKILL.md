@@ -64,7 +64,7 @@ python $S reliability report                      # success/attempts/latency by 
 python $S learning propose                        # pending proposals, never auto-applied
 python $S replay <run_id>                         # dry-run plan comparison, no effects
 python $S health                                  # verify + warnings + sample sizes
-python $S selftest16                              # 1.6 tests (81)
+python $S selftest16                              # 1.6 tests (82)
 python $S build --global                         # registry over all detected agent roots (dedupe local-first)
 python $S library show|search <term>|roots        # read-only global catalog queries
 ```

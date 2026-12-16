@@ -7,6 +7,17 @@ estão no repositório privado de engenharia. Identificadores citados
 (`inv_…`, `rf…`) são dados públicos do próprio projeto: inventário provisório de
 skills e desfechos de execução. Nenhum identifica pessoa, máquina ou caminho.
 
+## 2.0.1 — 2026-12-16
+
+Correção de um defeito latente exposto na run da tag 2.0.0: um
+`registry.json` incompleto (sem `fingerprint`) era tido como fresco só
+pelos mtimes, e quem indexa `fingerprint`/`counts`/`skills`/`problems`
+diretamente (`outcome start`, replay, calibração) derrubava com
+`KeyError`. `registry_is_fresh()` agora nunca aceita registro sem esses
+campos — cai no rebuild em memória, que os produz. Check determinístico
+S46b no selftest16 (82 verificações). Nenhuma outra mudança de
+comportamento.
+
 ## 2.0.0 — 2026-12-13
 
 Migração canônica de nome, preparada na árvore de engenharia. O motor

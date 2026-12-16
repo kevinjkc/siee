@@ -98,7 +98,7 @@ def read_version(bundled=None):
             continue
         if text:
             return text
-    return "2.0.0"
+    return "2.0.1"
 
 VERSION = read_version()
 
@@ -565,6 +565,13 @@ def build_registry(verbose=False, write=True, global_scan=False):
 
 def registry_is_fresh(reg):
     if not REGISTRY.exists() or not reg:
+        return False
+    # An incomplete registry is never fresh, whatever the mtimes say: the
+    # fingerprint and the sections verify/plan index directly must be there.
+    # (2.0.0 tag run: an S46-shaped fixture on disk was trusted by mtime alone
+    # and outcome start crashed on load_registry()['fingerprint'].)
+    if not (reg.get("fingerprint") and reg.get("counts")
+            and "skills" in reg and "problems" in reg):
         return False
     reg_mtime = REGISTRY.stat().st_mtime
     roots = [SKILLS_DIR]
@@ -3823,6 +3830,9 @@ def selftest16(argv=None):
         (gskills / "gamma" / "SKILL.md").write_bytes(
             "---\nname: gamma\ndescription: changed catalog gamma\n---\nbody\n".encode("utf-8"))
         after_id = inventory_id()
+        t.check("S46b registry without fingerprint is never fresh and rebuild carries one",
+                not registry_is_fresh({"scope": "global", "skills": []})
+                and bool(load_registry().get("fingerprint")))
         globals()["REGISTRY"] = saved_reg
         t.check("S46 global inventory id covers catalog roots and reacts to their changes",
                 before_id != after_id and before_id.startswith("inv_"))
