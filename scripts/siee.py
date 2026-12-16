@@ -3905,7 +3905,7 @@ def selftest16(argv=None):
           env_i.pop("PYTHONIOENCODING", None)
           def _run_i(*args):
               p = subprocess.run([_sys.executable, "-I", str(eng_i), *[str(a) for a in args]],
-                                 capture_output=True, text=True, env=env_i, timeout=180)
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", env=env_i, timeout=180)
               return p.returncode, (p.stdout or "") + (p.stderr or "")
           rc_v, out_v = _run_i("--version")
           # A question about the program is not first run: it must write nothing.
@@ -3959,7 +3959,7 @@ def selftest16(argv=None):
           home_bare.mkdir(parents=True, exist_ok=True)
           env_b = dict(env_i, HOME=str(home_bare), USERPROFILE=str(home_bare))
           p_b = subprocess.run([_sys.executable, "-I", str(bare / "scripts" / fit.name), "--version"],
-                               capture_output=True, text=True, env=env_b, timeout=180)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", env=env_b, timeout=180)
           # Diagnostics do not depend on data: --version answers, and writes nothing.
           t.check("S50d --version answers with no data at all and writes nothing",
                   p_b.returncode == 0 and (p_b.stdout or "").strip() == VERSION
@@ -3968,7 +3968,7 @@ def selftest16(argv=None):
           # A command that needs the lexicon must fail loudly, naming both paths,
           # instead of answering with a bogus plan.
           p_p = subprocess.run([_sys.executable, "-I", str(bare / "scripts" / fit.name), "plan", "x"],
-                               capture_output=True, text=True, env=env_b, timeout=180)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", env=env_b, timeout=180)
           t.check("S50e a command needing the lexicon names both paths when absent",
                   p_p.returncode != 0 and "lexicon.json not found" in (p_p.stderr or "")
                   and any(n in (p_p.stderr or "") for n in _names(home_bare))
@@ -4044,7 +4044,7 @@ def selftest16(argv=None):
         # --- S52: 2.0.0 transition — canonical siee.py, siie.py shim, siee.* ------
         _scripts_dir = Path(__file__).resolve().parent
         _shim = subprocess.run([_sys.executable, str(_scripts_dir / "siie.py"), "--version"],
-                               capture_output=True, text=True, timeout=120)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
         t.check("S52a legacy siie.py shim executes the canonical engine",
                 _shim.returncode == 0 and _shim.stdout.strip().splitlines()[-1:] == [VERSION],
                 (_shim.stdout + _shim.stderr).strip()[:160])

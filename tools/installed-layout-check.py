@@ -44,7 +44,7 @@ def build_layout(tmp, source):
 
 def run(engine, args, env, label):
     proc = subprocess.run([sys.executable, str(engine)] + args,
-                          capture_output=True, text=True, env=env)
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     out = (proc.stdout or "") + (proc.stderr or "")
     tail = [l for l in out.splitlines() if l.startswith(("SELFTEST", "{")) or "passed" in l]
     print("[%s] exit=%d %s" % (label, proc.returncode, tail[-1] if tail else out.strip()[-120:]))
@@ -70,7 +70,7 @@ def npx_variant(tmp):
     # The GitHub repo was renamed to kevinjkc/siee; the old slug redirects.
     cmd = [npx, "--yes", "skills", "add", "kevinjkc/siee", "--yes"]
     print("[npx] %s" % " ".join(cmd))
-    proc = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=str(home))
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, cwd=str(home))
     out = (proc.stdout or "") + (proc.stderr or "")
     if proc.returncode != 0:
         print(out.strip()[-400:])
