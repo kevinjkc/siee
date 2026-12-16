@@ -20,7 +20,10 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(here / "scripts"))
-import siie  # noqa: E402
+try:
+    import siee as siie  # canonical engine name since 2.0.0
+except ImportError:
+    import siie  # noqa: E402  (legacy shim re-exports the engine)
 
 SKILLS_DIR = Path(os.environ.get("SIEE_SKILLS_DIR") or (siie.HOME / ".agents" / "skills"))
 # The engine resolves the state dir (canonical siee, legacy siie when present);

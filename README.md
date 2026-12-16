@@ -44,9 +44,11 @@ example `~/.agents/skills/siee` or `~/.claude/skills/siee`:
 git clone https://github.com/kevinjkc/siee.git ~/.agents/skills/siee
 ```
 
-The canonical name is **SIEE** (`siee`). Until the 2.0.0 migration the skill
-frontmatter still declares the legacy install id `siie` and the engine file
-is still `scripts/siie.py`; the engine recognizes both spellings. State goes
+The canonical name is **SIEE** (`siee`). In this 2.0.0 release the engine
+file is `scripts/siee.py`, with `scripts/siie.py` kept as a legacy shim for
+one transition cycle; the skill frontmatter still declares the legacy
+install id `siie` and changes only in a separate, later catalog step. The
+engine recognizes both spellings. State goes
 to `~/.agents/siee` on new installs, and an existing `~/.agents/siie` install
 is honored unchanged when present.
 
@@ -56,9 +58,9 @@ Run from the installed skill directory:
 
 ```bash
 cd ~/.agents/skills/siee
-python scripts/siie.py build
-python scripts/siie.py plan "review this pull request for security"
-python scripts/siie.py verify
+python scripts/siee.py build
+python scripts/siee.py plan "review this pull request for security"
+python scripts/siee.py verify
 ```
 
 `build` scans your installed skills and writes `registry.json` and `graph.json`
@@ -95,10 +97,10 @@ otherwise it looks in common roots such as `~/.claude/skills`, `~/.codex/skills`
 ## Tests
 
 ```bash
-python scripts/siie.py selftest
-python scripts/siie.py selftest15
-python scripts/siie.py selftest16
-python scripts/siie.py verify
+python scripts/siee.py selftest
+python scripts/siee.py selftest15
+python scripts/siee.py selftest16
+python scripts/siee.py verify
 ```
 
 The suites run entirely on temporary fixtures and pass on a machine with zero

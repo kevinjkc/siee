@@ -7,6 +7,18 @@ estão no repositório privado de engenharia. Identificadores citados
 (`inv_…`, `rf…`) são dados públicos do próprio projeto: inventário provisório de
 skills e desfechos de execução. Nenhum identifica pessoa, máquina ou caminho.
 
+## 2.0.0 — 2026-12-13
+
+Migração canônica de nome, preparada na árvore de engenharia. O motor
+passa a `scripts/siee.py` (com `scripts/siie.py` como shim legado por um
+ciclo, executável e importável) e emite schemas `siee.*`; registros
+`siie.*` existentes continuam lidos (provado por S52 no selftest16). O
+bundle público passa a `dist/siee` e o manifesto a `siee.public_manifest/1`.
+O frontmatter da skill e o catálogo global não mudam nesta etapa: a
+re-derivação do catálogo está separada no plano `docs/39` (repositório de
+engenharia) e só acontece com aprovação explícita. Nenhuma recalibração
+de roteamento está incluída.
+
 ## 1.7.0 — 2026-12-12
 
 Publicada em 2026-12-12 a partir das correções provadas pela auditoria

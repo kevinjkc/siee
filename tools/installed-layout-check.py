@@ -67,7 +67,8 @@ def npx_variant(tmp):
     env = dict(os.environ)
     env.update(SIEE_HOME=str(tmp / "npx-siie"), HOME=str(home), USERPROFILE=str(home))
     env.pop("PYTHONPATH", None)
-    cmd = [npx, "--yes", "skills", "add", "kevinjkc/siie", "--yes"]
+    # The GitHub repo was renamed to kevinjkc/siee; the old slug redirects.
+    cmd = [npx, "--yes", "skills", "add", "kevinjkc/siee", "--yes"]
     print("[npx] %s" % " ".join(cmd))
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=str(home))
     out = (proc.stdout or "") + (proc.stderr or "")
@@ -75,9 +76,15 @@ def npx_variant(tmp):
         print(out.strip()[-400:])
         return ["npx skills add exited %d" % proc.returncode]
 
-    found = sorted(home.glob("**/skills/siie/scripts/siie.py"))
+    found = (sorted(home.glob("**/skills/siee/scripts/siee.py"))
+             or sorted(home.glob("**/skills/siee/scripts/siie.py"))
+             or sorted(home.glob("**/skills/siie/scripts/siee.py"))
+             or sorted(home.glob("**/skills/siie/scripts/siie.py")))
     if not found:
-        found = sorted(home.glob("**/siie/scripts/siie.py"))
+        found = (sorted(home.glob("**/siee/scripts/siee.py"))
+                 or sorted(home.glob("**/siee/scripts/siie.py"))
+                 or sorted(home.glob("**/siie/scripts/siee.py"))
+                 or sorted(home.glob("**/siie/scripts/siie.py")))
     if not found:
         print(out.strip()[-400:])
         return ["npx skills add installed nothing where expected"]
@@ -115,7 +122,7 @@ def main():
     failures = []
     try:
         pkg = build_layout(tmp, source)
-        engine = pkg / "scripts" / "siie.py"
+        engine = pkg / "scripts" / "siee.py"
         env = dict(os.environ)
         env.update(SIEE_HOME=str(tmp / "siie"), HOME=str(tmp), USERPROFILE=str(tmp),
                    SIEE_SKILLS_DIR=str(tmp / "skills"))

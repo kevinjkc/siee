@@ -8,7 +8,7 @@ description: >-
 
 SIEE turns the skill catalog into a **capability registry** and answers one question: *given this request, which capabilities are needed and which installed component provides them best?*
 
-Engine: `scripts/siie.py` inside this skill (Python 3, stdlib only).
+Engine: `scripts/siee.py` inside this skill (`scripts/siie.py` is a legacy shim for one transition cycle) (Python 3, stdlib only).
 State: `~/.agents/siee/` on new installs (`~/.agents/siie/` when a legacy
 install is present — `siie` is the legacy install id of SIEE, kept readable),
 `registry.json`, `graph.json`, `telemetry/runs.jsonl`, `workflows/`, override
@@ -17,7 +17,7 @@ with `SIEE_HOME`. Skills are scanned from
 Cursor, Gemini CLI, Copilot…), override with `SIEE_SKILLS_DIR`.
 
 Run the commands below from the directory that contains this `SKILL.md`.
-In PowerShell, `$S` is set below; on bash/zsh use `S=scripts/siie.py`.
+In PowerShell, `$S` is set below; on bash/zsh use `S=scripts/siee.py`.
 
 ## When to use
 
@@ -32,7 +32,7 @@ Do **not** use for one-shot native work (read a file, run one command) — SIEE 
 ## Commands
 
 ```powershell
-$S = "scripts/siie.py"
+$S = "scripts/siee.py"
 python $S build                                   # rebuild registry + graph
 python $S select "<request>"                      # compact picks per step
 python $S plan "<request>" --topk 3               # full plan (scores, rejects, risks)
@@ -64,7 +64,7 @@ python $S reliability report                      # success/attempts/latency by 
 python $S learning propose                        # pending proposals, never auto-applied
 python $S replay <run_id>                         # dry-run plan comparison, no effects
 python $S health                                  # verify + warnings + sample sizes
-python $S selftest16                              # 1.6 tests (77)
+python $S selftest16                              # 1.6 tests (81)
 python $S build --global                         # registry over all detected agent roots (dedupe local-first)
 python $S library show|search <term>|roots        # read-only global catalog queries
 ```
