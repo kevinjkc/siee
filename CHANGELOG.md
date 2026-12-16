@@ -7,6 +7,15 @@ estão no repositório privado de engenharia. Identificadores citados
 (`inv_…`, `rf…`) são dados públicos do próprio projeto: inventário provisório de
 skills e desfechos de execução. Nenhum identifica pessoa, máquina ou caminho.
 
+## 2.1.0 — 2026-12-16
+
+Identidade canônica completa. A partir desta versão, o frontmatter da skill
+declara `name: siee`. Instalações existentes em `skills/siie` seguem
+funcionando: o motor é dual (aceita os dois ids e lê os schemas legados
+`siie.*`), e o shim `scripts/siie.py` permanece por um ciclo. O id no
+catálogo global só vira `siee` quando o diretório instalado for renomeado,
+em etapa própria — esta versão não renomeia nada.
+
 ## 2.0.1 — 2026-12-16
 
 Correção de um defeito latente exposto na run da tag 2.0.0: um

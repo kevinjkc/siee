@@ -98,7 +98,7 @@ def read_version(bundled=None):
             continue
         if text:
             return text
-    return "2.0.1"
+    return "2.1.0"
 
 VERSION = read_version()
 

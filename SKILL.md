@@ -1,5 +1,5 @@
 ---
-name: siie
+name: siee
 description: >-
   Skill Intelligence and Evolution Engine — plan, score, orchestrate and track which installed skills a task actually needs. Use before starting any complex task, when choosing between overlapping skills, when a request spans several capabilities, to record run outcomes, to turn a repeated plan into a reusable workflow, or to audit capability gaps and redundancy.
 ---
